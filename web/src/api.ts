@@ -1,5 +1,3 @@
-export const SYNC_CLIENT_REV = '6279b67c';
-
 export type Action = 'create' | 'update' | 'unchanged' | 'skip' | 'conflict';
 export type Reason =
   | 'ok'
