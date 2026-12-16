@@ -62,8 +62,10 @@ final class ImportApplier
         } catch (\PDOException $e) {
             $this->rollBack();
             $this->logger->log('error', 'import.apply_failed', ['sqlstate' => $e->getCode(), 'error' => $e->getMessage()]);
+            if ($e->getCode() === '55P03') {
+                throw new ImportBusyException('Another import is still running. Nothing was changed; try again shortly.');
+            }
             throw new DatabaseException(match ($e->getCode()) {
-                '55P03' => 'Another import is still running. Nothing was changed; try again shortly.',
                 '42P01' => 'The database schema is missing. Run "php bin/sync create-schema" first. Nothing was changed.',
                 default => 'The import failed and was rolled back; no data was changed. See the log for details.',
             });

@@ -13,6 +13,7 @@ final readonly class Config
         public string $dbUser,
         public string $dbPassword,
         public ?string $logPath,
+        public string $storagePath = '',
     ) {
     }
 
@@ -46,6 +47,7 @@ final readonly class Config
             $env['DB_USER'],
             $env['DB_PASSWORD'] ?? '',
             $logPath === '' ? null : $logPath,
+            rtrim($env['STORAGE_PATH'] ?? dirname(__DIR__, 2) . '/var/storage', '/'),
         );
     }
 }

@@ -28,10 +28,17 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-sync}
       DB_NAME: ${DB_NAME:-sync}
       DB_PORT: "5432"
+      PHP_CLI_SERVER_WORKERS: "4"
     depends_on:
       db:
         condition: service_healthy
-    command: ["php", "-S", "0.0.0.0:8080", "-t", "public"]
+    command:
+      - sh
+      - -c
+      - |
+        composer install --no-interaction --prefer-dist --quiet || echo "composer install failed, using built-in autoloader" >&2
+        until php bin/sync create-schema; do echo "waiting for database..." >&2; sleep 2; done
+        exec php -S 0.0.0.0:8080 -t public public/index.php
 
   web:
     image: node:22
