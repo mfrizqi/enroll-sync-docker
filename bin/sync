@@ -1,0 +1,38 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use EnrolmentSync\Cli\Application;
+use EnrolmentSync\Infrastructure\Config;
+use EnrolmentSync\Infrastructure\Database;
+use EnrolmentSync\Infrastructure\JsonLogger;
+use EnrolmentSync\Infrastructure\PostgresExistingEnrolments;
+use EnrolmentSync\Infrastructure\SchemaInstaller;
+
+require __DIR__ . '/../src/bootstrap.php';
+
+try {
+    $config = Config::fromEnv();
+} catch (\EnrolmentSync\Infrastructure\ConfigException $e) {
+    fwrite(STDERR, 'Error: ' . $e->getMessage() . "\n");
+    exit(1);
+}
+
+$logger = new JsonLogger($config->logPath);
+$pdo = null;
+$connect = static function () use (&$pdo, $config, $logger): PDO {
+    return $pdo ??= Database::connect($config, $logger);
+};
+
+$app = new Application(
+    STDOUT,
+    STDERR,
+    static fn () => new PostgresExistingEnrolments($connect, $logger),
+    static function () use ($connect, $logger): void {
+        (new SchemaInstaller($connect(), $logger))->install();
+    },
+    $logger,
+);
+
+exit($app->run(array_slice($argv, 1)));
