@@ -9,6 +9,7 @@ use EnrolmentSync\Core\ClassifiedRow;
 use EnrolmentSync\Core\ExistingEnrolments;
 use EnrolmentSync\Core\ImportInputException;
 use EnrolmentSync\Core\ImportPlanner;
+use EnrolmentSync\Core\ImportSummary;
 use EnrolmentSync\Infrastructure\ConfigException;
 use EnrolmentSync\Infrastructure\DatabaseException;
 use EnrolmentSync\Infrastructure\JsonLogger;
@@ -29,12 +30,14 @@ TXT;
      * @param resource $err
      * @param \Closure(): ExistingEnrolments $existing
      * @param \Closure(): void $installSchema
+     * @param \Closure(string): ImportSummary $applyImport
      */
     public function __construct(
         private $out,
         private $err,
         private readonly \Closure $existing,
         private readonly \Closure $installSchema,
+        private readonly \Closure $applyImport,
         private readonly JsonLogger $logger,
     ) {
     }
@@ -90,9 +93,7 @@ TXT;
         ['file' => $file, 'dryRun' => $dryRun, 'format' => $format] = $this->parseImportArgs($args);
 
         if (!$dryRun) {
-            fwrite($this->err, "Error: applying an import is not available yet. Use --dry-run to preview.\n");
-
-            return 1;
+            return $this->applyAndReport($file, $format);
         }
 
         $started = microtime(true);
@@ -130,6 +131,28 @@ TXT;
             'seconds' => round(microtime(true) - $started, 3),
             'peak_memory_mb' => round(memory_get_peak_usage(true) / 1048576, 1),
         ]);
+
+        return 0;
+    }
+
+    private function applyAndReport(string $file, string $format): int
+    {
+        $started = microtime(true);
+        $this->logger->log('info', 'import.apply_started', ['file' => basename($file)]);
+        $summary = ($this->applyImport)($file);
+        $this->logger->log('info', 'import.apply_finished', [
+            'file' => basename($file),
+            'summary' => $summary->toArray(),
+            'guard_skipped' => $summary->guardSkipped,
+            'seconds' => round(microtime(true) - $started, 3),
+            'peak_memory_mb' => round(memory_get_peak_usage(true) / 1048576, 1),
+        ]);
+
+        if ($format === 'json') {
+            fwrite($this->out, json_encode(['summary' => $summary->toArray()], JSON_THROW_ON_ERROR) . "\n");
+        } else {
+            fwrite($this->out, 'Import applied. ' . $this->summary($summary->total, $summary->actions) . "\n");
+        }
 
         return 0;
     }

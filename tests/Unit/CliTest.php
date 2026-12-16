@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace EnrolmentSync\Tests\Unit;
 
 use EnrolmentSync\Cli\Application;
+use EnrolmentSync\Core\Action;
+use EnrolmentSync\Core\ClassifiedRow;
 use EnrolmentSync\Core\EmptyExistingEnrolments;
+use EnrolmentSync\Core\ImportSummary;
+use EnrolmentSync\Core\Reason;
 use EnrolmentSync\Infrastructure\JsonLogger;
 use EnrolmentSync\Tests\Support\TempCsv;
 use PHPUnit\Framework\TestCase;
@@ -13,6 +17,8 @@ use PHPUnit\Framework\TestCase;
 final class CliTest extends TestCase
 {
     private int $schemaCalls = 0;
+    /** @var list<string> */
+    private array $applied = [];
 
     /** @param list<string> $args @return array{int, string, string} */
     private function cli(array $args, ?string $logPath = null): array
@@ -25,6 +31,15 @@ final class CliTest extends TestCase
             static fn () => new EmptyExistingEnrolments(),
             function (): void {
                 $this->schemaCalls++;
+            },
+            function (string $file): ImportSummary {
+                $this->applied[] = $file;
+                $s = new ImportSummary();
+                foreach ([[Action::Create, Reason::Ok], [Action::Skip, Reason::BadDate]] as [$a, $r]) {
+                    $s->add(new ClassifiedRow(1, $a, $r));
+                }
+
+                return $s;
             },
             new JsonLogger($logPath),
         );
@@ -129,5 +144,21 @@ final class CliTest extends TestCase
             self::assertArrayHasKey('batch_origin', $entry);
             self::assertArrayHasKey('event', $entry);
         }
+    }
+
+    public function testDryRunNeverAppliesButWithoutItTheImportIsApplied(): void
+    {
+        $this->cli(['import', '--file', $this->sample(), '--dry-run']);
+        self::assertSame([], $this->applied);
+
+        [$code, $out] = $this->cli(['import', '--file', $this->sample()]);
+        self::assertSame([0, [$this->sample()]], [$code, $this->applied === [] ? [] : $this->applied]);
+        self::assertStringContainsString('Import applied. 2 row(s): create 1, update 0, unchanged 0, skip 1, conflict 0', $out);
+    }
+
+    public function testApplyJsonReportsASummaryObject(): void
+    {
+        [, $out] = $this->cli(['import', '--file', $this->sample(), '--format=json']);
+        self::assertSame(['summary' => ['total' => 2, 'create' => 1, 'update' => 0, 'unchanged' => 0, 'skip' => 1, 'conflict' => 0]], json_decode($out, true));
     }
 }

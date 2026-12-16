@@ -6,6 +6,7 @@ declare(strict_types=1);
 use EnrolmentSync\Cli\Application;
 use EnrolmentSync\Infrastructure\Config;
 use EnrolmentSync\Infrastructure\Database;
+use EnrolmentSync\Infrastructure\ImportApplier;
 use EnrolmentSync\Infrastructure\JsonLogger;
 use EnrolmentSync\Infrastructure\PostgresExistingEnrolments;
 use EnrolmentSync\Infrastructure\SchemaInstaller;
@@ -32,6 +33,7 @@ $app = new Application(
     static function () use ($connect, $logger): void {
         (new SchemaInstaller($connect(), $logger))->install();
     },
+    static fn (string $file) => (new ImportApplier($connect(), $logger))->apply($file),
     $logger,
 );
 
