@@ -45,8 +45,13 @@ services:
     working_dir: /app/web
     volumes:
       - ./:/app
-    # Replace with your frontend dev command.
-    command: ["node", "-v"]
+    ports:
+      - "5173:5173"
+    environment:
+      API_PROXY: http://api:8080
+    depends_on:
+      - api
+    command: ["sh", "-c", "npm install --no-audit --no-fund && npm run dev"]
 
 volumes:
   dbdata:
