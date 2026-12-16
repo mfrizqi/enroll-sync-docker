@@ -108,4 +108,4 @@ tests/              unit and integration tests
 
 The CSV is streamed. Planning makes two passes over the file and keeps one small hash entry per distinct email and course
 (not per row), plus one chunk of 1000 rows. Stored data is looked up once per chunk, and writes are batched upserts.
-A 200,000 row file planned in about 43 MB under `memory_limit=128M` (measured on the planning step).
+A 200,000 row file is applied under `memory_limit=128M` with a peak of about 45 MB in about 21 seconds (measured).

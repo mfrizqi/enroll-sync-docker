@@ -36,6 +36,14 @@ final class LocalTime
             return null;
         }
 
-        return $dt->getTimestamp();
+        $timestamp = $dt->getTimestamp();
+
+        // A wall time that occurs twice (clocks went back) resolves to its FIRST occurrence, the daylight-time one.
+        $earlier = (new \DateTimeImmutable('@' . ($timestamp - 3600)))->setTimezone($this->zone);
+        if ($earlier->format('Y-m-d H:i:s') === $normalised) {
+            return $timestamp - 3600;
+        }
+
+        return $timestamp;
     }
 }

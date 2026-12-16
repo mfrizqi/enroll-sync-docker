@@ -1,8 +1,44 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import type { ApplyResult, PreviewMeta } from './api';
 import { Result } from './components/Result';
 import { Review } from './components/Review';
 import { Upload } from './components/Upload';
+
+type Theme = 'light' | 'dark';
+const THEME_KEY = 'dark';
+const THEMES: { value: Theme; label: string }[] = [
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+];
+
+function readTheme(): Theme {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    return saved === 'light' || saved === 'dark' ? saved : 'dark';
+  } catch {
+    return 'dark';
+  }
+}
+
+function ThemeToggle() {
+  const [theme, setTheme] = useState<Theme>(readTheme);
+
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+      root.dataset.theme = theme;
+      localStorage.setItem(THEME_KEY, theme);
+  }, [theme]);
+
+  return (
+    <div className="theme" role="group" aria-label="Colour theme">
+      {THEMES.map((t) => (
+        <button key={t.value} type="button" aria-pressed={theme === t.value} onClick={() => setTheme(t.value)}>
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 type Stage = 'upload' | 'review' | 'done';
 
@@ -38,6 +74,7 @@ export function App() {
             </li>
           ))}
         </ol>
+        <ThemeToggle />
       </header>
 
       <main>

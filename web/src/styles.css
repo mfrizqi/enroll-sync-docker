@@ -1,9 +1,15 @@
 :root {
-  --paper: #edf0f4;
+  --paper: #f3f6fc;
+  --glass: rgba(255, 255, 255, 0.6);
+  --glass-solid: #f6f9fe;
+  --glass-edge: rgba(255, 255, 255, 0.85);
+  --glass-shadow: 0 10px 34px rgba(31, 64, 140, 0.12);
+  --blob-a: rgba(37, 99, 235, 0.2);
+  --blob-b: rgba(249, 128, 18, 0.16);
   --surface: #ffffff;
   --ink: #1b2430;
   --muted: #566273;
-  --rule: #cfd6df;
+  --rule: #cdd6e4;
   --accent: #f98012;
   --accent-ink: #1b2430;
   --focus: #1f5fbf;
@@ -23,24 +29,61 @@
   color-scheme: light dark;
 }
 
+/* Theme: follows the system unless the toggle sets data-theme on <html>. */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #08090b;
+  --surface: #111418;
+  --ink: #eceff3;
+  --muted: #9aa4b0;
+  --rule: #232830;
+  --focus: #7db1ff;
+  --glass: rgba(20, 23, 28, 0.6);
+  --glass-solid: #12151a;
+  --glass-edge: rgba(255, 255, 255, 0.08);
+  --glass-shadow: 0 10px 34px rgba(0, 0, 0, 0.5);
+  --blob-a: rgba(110, 130, 170, 0.09);
+  --blob-b: rgba(249, 128, 18, 0.07);
+  --create: #5fd6c3;
+  --create-bg: #0f2824;
+  --update: #8db1ff;
+  --update-bg: #14213f;
+  --unchanged: #aeb8c4;
+  --unchanged-bg: #1d222a;
+  --skip: #f3b25f;
+  --skip-bg: #2e2210;
+  --conflict: #ff9a8f;
+  --conflict-bg: #381a17;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #12171e;
-    --surface: #1a222c;
-    --ink: #e7ecf2;
-    --muted: #9aa7b6;
-    --rule: #2e3a48;
+  :root:not([data-theme='light']) {
+    --paper: #08090b;
+    --surface: #111418;
+    --ink: #eceff3;
+    --muted: #9aa4b0;
+    --rule: #232830;
     --focus: #7db1ff;
+    --glass: rgba(20, 23, 28, 0.6);
+    --glass-solid: #12151a;
+    --glass-edge: rgba(255, 255, 255, 0.08);
+    --glass-shadow: 0 10px 34px rgba(0, 0, 0, 0.5);
+    --blob-a: rgba(110, 130, 170, 0.09);
+    --blob-b: rgba(249, 128, 18, 0.07);
     --create: #5fd6c3;
-    --create-bg: #12332f;
+    --create-bg: #0f2824;
     --update: #8db1ff;
-    --update-bg: #172a52;
+    --update-bg: #14213f;
     --unchanged: #aeb8c4;
-    --unchanged-bg: #252e3a;
+    --unchanged-bg: #1d222a;
     --skip: #f3b25f;
-    --skip-bg: #3a2a10;
+    --skip-bg: #2e2210;
     --conflict: #ff9a8f;
-    --conflict-bg: #44201c;
+    --conflict-bg: #381a17;
   }
 }
 
@@ -495,4 +538,261 @@ h2 {
   .drop {
     transition: background-color 0.15s, border-color 0.15s;
   }
+}
+
+/* ---------- Glass layer ----------
+   Glass is used on chrome and grouping panels. The data table stays solid so rows remain easy to read. */
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(42rem 32rem at 6% 4%, var(--blob-a), transparent 62%),
+    radial-gradient(36rem 28rem at 96% 28%, var(--blob-b), transparent 62%),
+    radial-gradient(34rem 28rem at 18% 98%, var(--blob-a), transparent 62%);
+}
+
+.topbar,
+.panel,
+.applybar {
+  background: var(--glass);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+}
+
+.topbar {
+  margin-top: 1rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: 18px;
+}
+
+.panel {
+  border-radius: 22px;
+  padding: 1.75rem;
+}
+
+.proportion {
+  height: 0.625rem;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.filter {
+  background: var(--glass);
+  border-color: var(--glass-edge);
+  border-radius: 12px;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.filter[aria-pressed='true'] {
+  background: var(--surface);
+  border-color: var(--ink);
+}
+
+.button {
+  border-radius: 12px;
+}
+
+.button.secondary {
+  background: var(--glass);
+  border-color: var(--glass-edge);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+
+.controls select,
+.controls input {
+  background: var(--surface);
+  border-color: var(--rule);
+  border-radius: 12px;
+}
+
+.drop {
+  border-radius: 16px;
+  background: var(--glass);
+}
+
+.alert {
+  border-radius: 12px;
+  border-left-width: 4px;
+}
+
+/* Solid, scrollable table with a sticky header. */
+.tablewrap {
+  max-height: 70vh;
+  overflow: auto;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+}
+
+.data th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+}
+
+.data tbody tr:hover td {
+  background: color-mix(in srgb, var(--paper) 55%, var(--surface));
+}
+
+.data tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* The apply bar floats at the bottom while the table is being reviewed. */
+.applybar {
+  position: sticky;
+  bottom: 0.75rem;
+  z-index: 2;
+  margin-top: 1rem;
+  padding: 0.875rem 1.125rem;
+  border-radius: 16px;
+}
+
+.results {
+  border: 0;
+  gap: 0.75rem;
+}
+
+.result {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-left-width: 4px;
+  border-radius: 12px;
+}
+
+/* No blur support, or the user asked for less transparency: fall back to solid surfaces. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .topbar,
+  .panel,
+  .applybar,
+  .filter,
+  .drop,
+  .button.secondary {
+    background: var(--glass-solid);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .topbar,
+  .panel,
+  .applybar,
+  .filter,
+  .drop,
+  .button.secondary {
+    background: var(--glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (max-width: 40rem) {
+  .panel {
+    border-radius: 16px;
+    padding: 1rem;
+  }
+
+  .applybar {
+    bottom: 0.5rem;
+  }
+}
+
+/* ---------- Theme toggle ---------- */
+.theme {
+  display: inline-flex;
+  padding: 0.1875rem;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.theme button {
+  min-height: 2.5rem;
+  padding: 0.25rem 0.875rem;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font: 500 0.9375rem/1.2 var(--body);
+  cursor: pointer;
+}
+
+.theme button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+/* ---------- Clickable proportion bar ---------- */
+.proportion {
+  height: 0.875rem;
+}
+
+.proportion .seg {
+  position: relative;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  transition: opacity 0.18s ease;
+}
+
+.proportion .seg::after {
+  content: '';
+  position: absolute;
+  inset: -0.75rem 0;
+}
+
+.proportion[data-filtered='true'] .seg:not([aria-pressed='true']) {
+  opacity: 0.25;
+}
+
+/* .proportion .seg[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.6);
+} */
+
+/* ---------- Table data swap ---------- */
+.tablewrap tbody {
+  transition: opacity 0.12s ease;
+}
+
+.tablewrap[aria-busy='true'] tbody {
+  opacity: 0.5;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rows-in {
+    animation: rows-in 0.18s ease-out;
+  }
+
+  @keyframes rows-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* Code tag highlight in "What Happen" */
+code {
+  font-family: var(--mono);
+  font-size: 0.75em;
+  background: var(--unchanged-bg);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  padding: 0.125rem 0.375rem;
+  border-radius: 6px;
 }

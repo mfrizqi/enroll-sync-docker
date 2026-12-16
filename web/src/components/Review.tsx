@@ -20,6 +20,7 @@ export function Review({ meta, onApplied, onReset, onError }: Props) {
   const [page, setPage] = useState(1);
   const [data, setData] = useState<RowsPage | null>(null);
   const [loading, setLoading] = useState(true);
+  const [version, setVersion] = useState(0);
   const [confirming, setConfirming] = useState(false);
   const [applying, setApplying] = useState(false);
 
@@ -50,6 +51,7 @@ export function Review({ meta, onApplied, onReset, onError }: Props) {
       .rows(meta.id, { action, reason, q, page, perPage: PER_PAGE }, ctrl.signal)
       .then((d) => {
         setData(d);
+        setVersion((v) => v + 1);
         setLoading(false);
         onError(null);
       })
@@ -99,13 +101,18 @@ export function Review({ meta, onApplied, onReset, onError }: Props) {
         )}
       </div>
 
-      <div
-        className="proportion"
-        role="img"
-        aria-label={ACTIONS.map((a) => `${a.label}: ${summary[a.key]}`).join(', ')}
-      >
-        {ACTIONS.map((a) => (
-          <span key={a.key} className={`seg seg-${a.key}`} style={{ flexGrow: summary[a.key] }} />
+      <div className="proportion" role="group" aria-label="Share of rows by action" data-filtered={action !== ''}>
+        {ACTIONS.filter((a) => summary[a.key] > 0).map((a) => (
+          <button
+            key={a.key}
+            type="button"
+            className={`seg seg-${a.key}`}
+            style={{ flexGrow: summary[a.key] }}
+            aria-pressed={action === a.key}
+            aria-label={`${a.label}: ${summary[a.key]} rows. Filter by this action`}
+            title={`${a.label}: ${summary[a.key].toLocaleString()}`}
+            onClick={() => pickAction(a.key)}
+          />
         ))}
       </div>
 
@@ -178,7 +185,7 @@ export function Review({ meta, onApplied, onReset, onError }: Props) {
               <th scope="col">What happens</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody key={version} className="rows-in">
             {data?.rows.map((r) => (
               <tr key={r.line} className={`row row-${r.action}`}>
                 <td className="num">{r.line}</td>
@@ -199,13 +206,16 @@ export function Review({ meta, onApplied, onReset, onError }: Props) {
                     {[r.course_code, r.role, r.status].filter((x) => x !== '').join(', ')}
                   </span>
                 </td>
-                <td>{describeRow(r)}</td>
+                {/* <td>{describeRow(r)}</td> */}
+                <td dangerouslySetInnerHTML={{ __html: describeRow(r) }}></td>
               </tr>
             ))}
             {data !== null && data.rows.length === 0 && (
               <tr>
                 <td colSpan={5} className="empty">
+                  <div style={{padding: "1rem 0"}}>
                   No rows match these filters. Clear a filter to see more.
+                  </div>
                 </td>
               </tr>
             )}

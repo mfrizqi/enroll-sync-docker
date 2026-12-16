@@ -11,9 +11,12 @@ final class CsvReader
         'starts_at', 'ends_at', 'status', 'source_updated_at',
     ];
 
+    private const DELIMITERS = [',', ';', "\t", '|'];
+
     /**
      * Streams data rows; memory use does not depend on file size. Line numbers are 1-based, header excluded.
-     * Blank lines are ignored and do not consume a line number. Unknown columns are ignored.
+     * Rows with no content at all (blank lines, or only delimiters and spaces) are ignored and do not consume a
+     * line number. Unknown columns are ignored. The delimiter is detected from the header line.
      *
      * @return \Generator<int, RawRow>
      * @throws ImportInputException
@@ -29,10 +32,11 @@ final class CsvReader
         }
 
         try {
-            $columns = $this->readHeader($handle);
+            $delimiter = $this->prepare($handle);
+            $columns = $this->readHeader($handle, $delimiter);
             $line = 0;
-            while (($cells = fgetcsv($handle, 0, ',', '"', '')) !== false) {
-                if ($cells === [null]) {
+            while (($cells = fgetcsv($handle, 0, $delimiter, '"', '')) !== false) {
+                if ($this->isBlank($cells)) {
                     continue;
                 }
                 $line++;
@@ -48,19 +52,62 @@ final class CsvReader
     }
 
     /**
+     * Skips a UTF-8 BOM, rejects UTF-16, and picks the delimiter that appears most in the header line.
+     * Leaves the stream positioned at the start of the header.
+     *
+     * @param resource $handle
+     */
+    private function prepare($handle): string
+    {
+        $head = (string) fread($handle, 3);
+        if (str_starts_with($head, "\xFF\xFE") || str_starts_with($head, "\xFE\xFF")) {
+            throw new ImportInputException('The file looks like UTF-16. Save it as a UTF-8 CSV and try again.');
+        }
+        $start = $head === "\xEF\xBB\xBF" ? 3 : 0;
+
+        fseek($handle, $start);
+        $line = (string) fgets($handle);
+        fseek($handle, $start);
+
+        $best = ',';
+        $bestCount = 0;
+        foreach (self::DELIMITERS as $d) {
+            $count = substr_count($line, $d);
+            if ($count > $bestCount) {
+                $best = $d;
+                $bestCount = $count;
+            }
+        }
+
+        return $best;
+    }
+
+    /** @param list<?string> $cells */
+    private function isBlank(array $cells): bool
+    {
+        foreach ($cells as $cell) {
+            if ($cell !== null && trim($cell) !== '') {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * @param resource $handle
      * @return array<string, int> column name => position
      */
-    private function readHeader($handle): array
+    private function readHeader($handle, string $delimiter): array
     {
-        $header = fgetcsv($handle, 0, ',', '"', '');
+        $header = fgetcsv($handle, 0, $delimiter, '"', '');
         if ($header === false || $header === [null]) {
             throw new ImportInputException('The CSV file is empty: a header row is required.');
         }
 
         $columns = [];
         foreach ($header as $position => $cell) {
-            $name = mb_strtolower(Normalizer::clean(preg_replace('/^\xEF\xBB\xBF/', '', (string) $cell) ?? ''));
+            $name = mb_strtolower(Normalizer::clean((string) $cell));
             if (in_array($name, self::REQUIRED_COLUMNS, true) && !isset($columns[$name])) {
                 $columns[$name] = $position;
             }

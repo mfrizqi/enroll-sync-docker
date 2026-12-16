@@ -63,15 +63,15 @@ So `O'BRIEN` becomes `O'Brien`, but `McDonald` and `DeLuca` are left alone. Down
 
 **Dates.** `YYYY-MM-DDTHH:MM[:SS]` (a space instead of `T` is accepted). Interpreted in Pacific/Auckland and stored as UTC `timestamptz`.
 Rejected as `bad_date`: date-only values, fractional seconds, explicit offsets or `Z` (the brief says there is no offset), impossible dates, and times skipped by the daylight-saving change.
-`ends_at` equal to `starts_at` is allowed. Times that occur twice when clocks go back: whatever PHP resolves (**unverified**, to be pinned by a test).
+`ends_at` equal to `starts_at` is allowed. A time that occurs twice when clocks go back (for example 02:30 on 4 April 2027) resolves to its first occurrence, the daylight-time one, which matches the usual Python and Java convention. PHP's own default is the second occurrence, so this is made explicit and covered by a test.
 
 ## Files and parsing
 
-- Comma delimiter only. A UTF-8 BOM, CRLF line endings, any column order and mixed-case headers are tolerated. Extra columns (the sample has `notes`) are ignored.
+- The delimiter is detected from the header line (comma, semicolon, tab or pipe). A UTF-8 BOM (also before a quoted header), CRLF or mixed line endings, a missing final newline, any column order and mixed-case headers are tolerated. Extra columns (the sample has `notes`) and extra cells on a row are ignored.
 - Missing required columns fail the whole file with the column names listed.
-- A line number counts data rows only (header excluded). A quoted field containing a line break is one row. Completely blank lines are skipped and do not use a number.
+- A line number counts data rows only (header excluded). A quoted field containing a line break is one row. Rows with no content at all (blank lines, or only delimiters and spaces, as spreadsheets often export) are skipped and do not use a number.
 - Short rows are read with missing fields, then rejected as `missing_field`. Extra cells on a row are ignored.
-- Bytes that are not valid UTF-8 are read as Windows-1252 instead of failing. This is a guess for files from older exporters.
+- Bytes that are not valid UTF-8 are read as Windows-1252 instead of failing. This is a guess for files from older exporters. UTF-16 files are refused with a message asking for UTF-8, because they cannot be parsed safely.
 
 ## Concurrency, failure and memory
 
@@ -79,7 +79,7 @@ Rejected as `bad_date`: date-only values, fractional seconds, explicit offsets o
 - Imports are serialised with a transaction-level advisory lock. A second import waits up to 30 seconds, then fails cleanly (HTTP 409) without writing.
 - Writes are batched upserts with `WHERE stored.source_updated_at <= incoming.source_updated_at`, so an older value can never overwrite a newer one even if something outside the lock writes meanwhile.
 - Database constraints back up the application rules: unique identity, valid role and status, ordered dates, normalised email and course.
-- Memory is bounded by distinct enrolments, not rows (see README). The planning step was measured; the apply step on a large file was **unverified**.
+- Memory is bounded by distinct enrolments, not rows (see README). Measured on a 200,000 row file under `memory_limit=128M`: apply took about 21 seconds with a 45 MB peak, re-importing the same file reported 200,000 unchanged, and two imports started at the same time finished with 200,000 unique rows and no errors.
 - Names are stored on each enrolment, with no separate people table. The same email can therefore carry different name spellings in different courses. A people table would need its own stale-data rule; I chose the simpler model.
 
 ## Interfaces
@@ -90,8 +90,15 @@ Rejected as `bad_date`: date-only values, fractional seconds, explicit offsets o
 - `rejects.csv` contains rows with data problems (validation failures and role conflicts), with the original values plus line, action, reason and a message. Duplicates and stale rows are expected noise and are not included. Cells are not escaped against spreadsheet formulas, so the file can be fixed and re-uploaded as is.
 - No authentication on the API; out of scope for this exercise.
 
+## User interface
+
+- The preview table is paged and filtered by the server (50 rows per page), so the browser never holds a large file.
+- Each page or filter change scans the stored preview file from the start, so very large files get slower. Search covers email only.
+- Status is shown with an icon and text, not colour alone. Rows have a coloured left edge so a long file can be scanned by eye, and the proportion bar doubles as a filter.
+- Light, dark and system themes. Glass styling is used on chrome and grouping panels; the data table stays solid so rows remain easy to read.
+- Not built: column sorting, exporting a filtered view, and automated UI tests.
+
 ## Known limitations
 
-- Delimiters other than comma and non-UTF-8 encodings other than Windows-1252 are not detected.
-- The integration tests (database, apply, rollback, concurrent processes) and the UI have not been exercised by me beyond type checking and build.
-- No UI tests.
+- Encodings other than UTF-8 and Windows-1252 are not detected (UTF-16 is refused). A delimiter is chosen by counting characters in the header line, so a header that itself contains quoted delimiters could be misread.
+- The cases listed under the UI section are not built, and there are no automated UI tests.

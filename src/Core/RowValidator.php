@@ -32,21 +32,21 @@ final class RowValidator
         foreach ($normalisers as $col => $normalise) {
             $value = $normalise($row->fields[$col] ?? '');
             if ($value === '') {
-                $problems[] = new Problem('missing_field', $col, "Required field '{$col}' is empty or missing");
+                $problems[] = new Problem('missing_field', $col, "Required field <code>{$col}</code> is empty or missing");
                 continue;
             }
             $v[$col] = $value;
         }
 
         if (isset($v['email']) && !self::isValidEmail($v['email'])) {
-            $problems[] = new Problem('invalid_email', 'email', "'{$v['email']}' is not a valid email address");
+            $problems[] = new Problem('invalid_email', 'email', "<code>{$v['email']}</code> is not a valid email address");
             unset($v['email']);
         }
         if (isset($v['role']) && !in_array($v['role'], self::ROLES, true)) {
-            $problems[] = new Problem('invalid_role', 'role', "Role '{$v['role']}' must be one of: " . implode(', ', self::ROLES));
+            $problems[] = new Problem('invalid_role', 'role', "Role <code>{$v['role']}</code> must be one of: <code>" . implode(', ', self::ROLES),"</code>");
         }
         if (isset($v['status']) && !in_array($v['status'], self::STATUSES, true)) {
-            $problems[] = new Problem('invalid_status', 'status', "Status '{$v['status']}' must be one of: " . implode(', ', self::STATUSES));
+            $problems[] = new Problem('invalid_status', 'status', "Status <code>{$v['status']}</code> must be one of: <code>" . implode(', ', self::STATUSES), "</code>");
         }
 
         $epoch = [];
@@ -56,13 +56,13 @@ final class RowValidator
             }
             $t = $this->time->toUtcEpoch($v[$col]);
             if ($t === null) {
-                $problems[] = new Problem('bad_date', $col, "'{$v[$col]}' is not a valid local date-time (expected YYYY-MM-DDTHH:MM[:SS])");
+                $problems[] = new Problem('bad_date', $col, "<code>{$v[$col]}</code> is not a valid local date-time (expected <code>YYYY-MM-DDTHH:MM[:SS]</code>)");
                 continue;
             }
             $epoch[$col] = $t;
         }
         if (isset($epoch['starts_at'], $epoch['ends_at']) && $epoch['ends_at'] < $epoch['starts_at']) {
-            $problems[] = new Problem('ends_before_start', 'ends_at', 'ends_at is earlier than starts_at');
+            $problems[] = new Problem('ends_before_start', 'ends_at', '<code>ends_at is earlier than starts_at</code>');
         }
 
         if ($problems !== []) {
