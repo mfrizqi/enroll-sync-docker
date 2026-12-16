@@ -11,7 +11,6 @@ CREATE TABLE IF NOT EXISTS enrolments (
     ends_at           TIMESTAMPTZ NOT NULL,
     status            TEXT        NOT NULL,
     source_updated_at TIMESTAMPTZ NOT NULL,
-    sync_rev          TEXT        NOT NULL DEFAULT '80bf0e70',
     created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT enrolments_identity UNIQUE (email, course_code),

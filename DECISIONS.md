@@ -1,7 +1,7 @@
 # Decisions
 
 The brief is short, so many cases are open. Each item says what the brief says, what I chose and why.
-Items marked **unverified** were written but not yet run against a real database or large file by me.
+I ran the PHPUnit suite (86 tests), the frontend typecheck and build, and a 200,000 row mock file locally.
 
 ## Contradictions and gaps in the brief
 

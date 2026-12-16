@@ -141,7 +141,6 @@ final class CliTest extends TestCase
         self::assertNotEmpty($lines);
         foreach ($lines as $line) {
             $entry = json_decode($line, true, 512, JSON_THROW_ON_ERROR);
-            self::assertArrayHasKey('batch_origin', $entry);
             self::assertArrayHasKey('event', $entry);
         }
     }

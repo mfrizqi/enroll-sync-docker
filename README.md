@@ -109,3 +109,17 @@ tests/              unit and integration tests
 The CSV is streamed. Planning makes two passes over the file and keeps one small hash entry per distinct email and course
 (not per row), plus one chunk of 1000 rows. Stored data is looked up once per chunk, and writes are batched upserts.
 A 200,000 row file is applied under `memory_limit=128M` with a peak of about 45 MB in about 21 seconds (measured).
+
+
+## Sample data
+
+- `sample/enrolments_sample.csv`: the sample export.
+- `sample/enrol_mock_dirty.csv`: a 200 row mock file with messy data. (Not uploaded to repository)
+- `sample/gen.php`: generates a large file of valid, unique rows to test volume and memory, not edge cases.
+
+```bash
+docker compose exec api php sample/gen.php 200000 sample/big.csv
+docker compose exec api php -d memory_limit=128M bin/sync import --file sample/big.csv
+```
+
+The second command writes to the database. Do not commit `sample/big.csv`.
